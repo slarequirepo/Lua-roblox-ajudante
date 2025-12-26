@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lua Code Editor com IA</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1e1e;
+            height: 100vh;
+            overflow: hidden;
+            color: #d4d4d4;
+        }
+
+        .navbar {
+            background: #252526;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #3e3e42;
+        }
+
+        .logo {
+            font-size: 1.4em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00a2ed, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #00a2ed, #a855f7);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .run-btn, .clear-btn, .save-btn, .ai-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ai-btn {
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            color: white;
+        }
+
+        .ai-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);
+        }
+
+        .ai-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .run-btn {
+            background: #0e639c;
+            color: white;
+        }
+
+        .run-btn:hover {
+            background: #1177bb;
+        }
+
+        .clear-btn {
+            background: #3e3e42;
+            color: #d4d4d4;
+        }
+
+        .clear-btn:hover {
+            background: #4e4e52;
+        }
+
+        .save-btn {
+            background: #107c10;
+            color: white;
+        }
+
+        .save-btn:hover {
+            background: #0e8b0e;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: calc(100vh - 50px);
+        }
+
+        .sidebar {
+            background: #252526;
+            border-right: 1px solid #3e3e42;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            color: #a855f7;
+            margin-bottom: 15px;
+            font-size: 1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .example-btn {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #2d2d30;
+            color: #cccccc;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 0.9em;
+        }
+
+        .example-btn:hover {
+            background: #37373d;
+            border-color: #a855f7;
+            color: #ffffff;
+        }
+
+        .main-area {
+            display: grid;
+            grid-template-rows: 1fr 350px;
+        }
+
+        .editor-container {
+            background: #1e1e1e;
+            position: relative;
+            border-bottom: 1px solid #3e3e42;
+        }
+
+        .editor-header {
+            background: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3e3e42;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-tab {
+            background: #1e1e1e;
+            padding: 8px 15px;
+            border-radius: 4px 4px 0 0;
+            color: #ffffff;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-icon {
+            color: #a855f7;
+        }
+
+        #codeEditor {
+            width: 100%;
+            height: calc(100% - 45px);
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            padding: 20px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+        }
+
+        #codeEditor::selection {
+            background: #264f78;
+        }
+
+        .output-container {
+            background: #1e1e1e;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .output-header {
+            background: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3e3e42;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .output-title {
+            font-weight: 600;
+            color: #cccccc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .clear-output-btn {
+            padding: 5px 12px;
+            background: #3e3e42;
+            color: #cccccc;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .clear-output-btn:hover {
+            background: #4e4e52;
+        }
+
+        #output {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .output-line {
+            margin-bottom: 8px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            background: #252526;
+        }
+
+        .output-success {
+            color: #4ec9b0;
+            border-left: 3px solid #4ec9b0;
+        }
+
+        .output-error {
+            color: #f48771;
+            border-left: 3px solid #f48771;
+        }
+
+        .output-warning {
+            color: #dcdcaa;
+            border-left: 3px solid #dcdcaa;
+        }
+
+        .output-info {
+            color: #9cdcfe;
+            border-left: 3px solid #9cdcfe;
+        }
+
+        .output-ai {
+            color: #a855f7;
+            border-left: 3px solid #a855f7;
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(236, 72, 153, 0.1));
+        }
+
+        .ai-response {
+            background: #2d2d30;
+            border-left: 3px solid #a855f7;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .ai-response h4 {
+            color: #a855f7;
+            margin-bottom: 10px;
+        }
+
+        .ai-response pre {
+            background: #1e1e1e;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 10px 0;
+            color: #4ec9b0;
+        }
+
+        .apply-fix-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .apply-fix-btn:hover {
+            opacity: 0.9;
+        }
+
+        .line-numbers {
+            position: absolute;
+            left: 0;
+            top: 65px;
+            width: 50px;
+            height: calc(100% - 65px);
+            background: #1e1e1e;
+            border-right: 1px solid #3e3e42;
+            padding: 20px 10px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #858585;
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        #codeEditor {
+            padding-left: 70px;
+        }
+
+        .tutorial-box {
+            background: #2d2d30;
+            border: 1px solid #3e3e42;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .tutorial-box h4 {
+            color: #a855f7;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .tutorial-box p {
+            color: #cccccc;
+            font-size: 0.85em;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .tutorial-box code {
+            background: #1e1e1e;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #ce9178;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4e4e4e;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #a855f7;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">
+            <div class="logo-icon">🤖</div>
+            Lua Editor com IA
+        </div>
+        <div class="nav-buttons">
+            <button class="ai-btn" id="aiBtn" onclick="analyzeWithAI()">
+                🤖 IA: Verificar Código
+            </button>
+            <button class="run-btn" onclick="runCode()">
+                ▶️ Executar
+            </button>
+            <button class="clear-btn" onclick="clearEditor()">
+                🗑️ Limpar
+            </button>
+            <button class="save-btn" onclick="saveCode()">
+                💾 Salvar
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <h3>📚 Exemplos</h3>
+            <button class="example-btn" onclick="loadExample('hello')">Hello World</button>
+            <button class="example-btn" onclick="loadExample('variables')">Variáveis</button>
+            <button class="example-btn" onclick="loadExample('loops')">Loops</button>
+            <button class="example-btn" onclick="loadExample('functions')">Funções</button>
+            <button class="example-btn" onclick="loadExample('buggy')">❌ Código com Erros</button>
+            <button class="example-btn" onclick="loadExample('complex')">🔥 Código Complexo</button>
+            
+            <div class="tutorial-box">
+                <h4>🤖 IA Claude</h4>
+                <p>A IA pode:</p>
+                <p>✅ Encontrar todos os erros</p>
+                <p>✅ Explicar o problema</p>
+                <p>✅ Sugerir melhorias</p>
+                <p>✅ Corrigir automaticamente</p>
+                <p>✅ Otimizar o código</p>
+            </div>
+
+            <div class="tutorial-box" style="margin-top: 15px;">
+                <h4>💡 Como Usar</h4>
+                <p>1. Escreva seu código Lua</p>
+                <p>2. Clique em <code>IA: Verificar Código</code></p>
+                <p>3. A IA analisa e sugere correções</p>
+                <p>4. Clique em <code>Aplicar Correção</code></p>
+            </div>
+
+            <div class="tutorial-box" style="margin-top: 15px;">
+                <h4>⌨️ Atalhos</h4>
+                <p><code>Ctrl + Enter</code> - Executar</p>
+                <p><code>Ctrl + Shift + A</code> - IA Verificar</p>
+                <p><code>Ctrl + S</code> - Salvar</p>
+            </div>
+        </div>
+
+        <div class="main-area">
+            <div class="editor-container">
+                <div class="editor-header">
+                    <div class="file-tab">
+                        <span class="file-icon">📄</span>
+                        script.lua
+                    </div>
+                </div>
+                <div class="line-numbers" id="lineNumbers"></div>
+                <textarea id="codeEditor" spellcheck="false">-- Bem-vindo ao Lua Code Editor com IA!
+-- Escreva seu código e peça para a IA verificar
+
+print("Hello, World!")
+
+local nome = "Jogador"
+local pontos = 100
+
+print("Nome: " .. nome)
+print("Pontos: " .. pontos)</textarea>
+            </div>
+
+            <div class="output-container">
+                <div class="output-header">
+                    <div class="output-title">
+                        🖥️ Console / IA Output
+                    </div>
+                    <button class="clear-output-btn" onclick="clearOutput()">Limpar Console</button>
+                </div>
+                <div id="output"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const editor = document.getElementById('codeEditor');
+        const output = document.getElementById('output');
+        const lineNumbers = document.getElementById('lineNumbers');
+        const aiBtn = document.getElementById('aiBtn');
+
+        let currentCorrection = null;
+
+        function updateLineNumbers() {
+            const lines = editor.value.split('\n').length;
+            lineNumbers.innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('\n');
+        }
+
+        editor.addEventListener('input', updateLineNumbers);
+        editor.addEventListener('scroll', () => {
+            lineNumbers.scrollTop = editor.scrollTop;
+        });
+
+        updateLineNumbers();
+
+        const examples = {
+            hello: `-- Hello World em Lua
+print("Hello, World!")
+print("Bem-vindo ao Lua!")`,
+
+            variables: `-- Trabalhando com Variáveis
+local nome = "Maria"
+local idade = 15
+local altura = 1.65
+
+print("Nome: " .. nome)
+print("Idade: " .. idade)`,
+
+            loops: `-- Loops em Lua
+for i = 1, 5 do
+    print("Número: " .. i)
+end
+
+local contador = 0
+while contador < 3 do
+    print("Contador: " .. contador)
+    contador = contador + 1
+end`,
+
+            functions: `-- Funções em Lua
+function saudar(nome)
+    return "Olá, " .. nome .. "!"
+end
+
+print(saudar("João"))
+print(saudar("Maria"))`,
+
+            buggy: `-- Código com ERROS PROPOSITAIS
+-- Peça para a IA verificar e corrigir!
+
+print("Olá Mundo)  -- Faltando aspas
+
+local nome = João  -- String sem aspas
+
+if idade > 18  -- Faltando 'then'
+    print("Maior de idade")
+end
+
+for i = 1 10 do  -- Faltando vírgula
+    print(i)
+end
+
+local resultado = 10 + 
+print(resultado)  -- Expressão incompleta
+
+function calcular()
+    retun 42  -- 'retun' errado
+end`,
+
+            complex: `-- Sistema de Pontuação Roblox
+-- Peça para a IA melhorar este código!
+
+local players = {}
+
+function addPlayer(name)
+    players[name] = 0
+end
+
+function addPoints(name, points)
+    if players[name] then
+        players[name] = players[name] + points
+    end
+end
+
+function getTopPlayer()
+    local top = nil
+    local maxPoints = 0
+    for name, points in pairs(players) do
+        if points > maxPoints then
+            maxPoints = points
+            top = name
+        end
+    end
+    return top
+end
+
+addPlayer("João")
+addPlayer("Maria")
+addPoints("João", 50)
+addPoints("Maria", 75)
+
+print("Top player: " .. getTopPlayer())`
+        };
+
+        function loadExample(type) {
+            editor.value = examples[type];
+            updateLineNumbers();
+            addOutput('📂 Exemplo carregado: ' + type, 'info');
+        }
+
+        function addOutput(message, type = 'success') {
+            const line = document.createElement('div');
+            line.className = `output-line output-${type}`;
+            line.textContent = message;
+            output.appendChild(line);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        async function analyzeWithAI() {
+            const code = editor.value.trim();
+            
+            if (!code || code === '-- Seu código aqui\n') {
+                addOutput('⚠️ Escreva algum código antes de verificar!', 'warning');
+                return;
+            }
+
+            clearOutput();
+            aiBtn.disabled = true;
+            aiBtn.innerHTML = '<span class="loading"></span> IA Analisando...';
+            
+            addOutput('🤖 IA Claude está analisando seu código...', 'ai');
+
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: 'claude-sonnet-4-20250514',
+                        max_tokens: 1000,
+                        messages: [{
+                            role: 'user',
+                            content: `Você é um especialista em Lua e Roblox. Analise este código Lua:
+
+\`\`\`lua
+${code}
+\`\`\`
+
+Por favor:
+1. Identifique TODOS os erros (sintaxe, lógica, boas práticas)
+2. Explique cada erro de forma clara
+3. Forneça o código COMPLETO corrigido
+4. Sugira melhorias se houver
+
+Responda em português de forma clara e direta. Se o código estiver perfeito, diga isso e sugira melhorias opcionais.`
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.content && data.content[0]) {
+                    const aiResponse = data.content[0].text;
+                    displayAIResponse(aiResponse);
+                } else {
+                    addOutput('❌ Erro ao obter resposta da IA', 'error');
+                }
+
+            } catch (error) {
+                addOutput('❌ Erro: ' + error.message, 'error');
+            } finally {
+                aiBtn.disabled = false;
+                aiBtn.innerHTML = '🤖 IA: Verificar Código';
+            }
+        }
+
+        function displayAIResponse(response) {
+            const aiDiv = document.createElement('div');
+            aiDiv.className = 'ai-response';
+            
+            // Extrai código corrigido se houver
+            const codeMatch = response.match(/```lua\n([\s\S]*?)```/);
+            let correctedCode = null;
+            
+            if (codeMatch) {
+                correctedCode = codeMatch[1].trim();
+                currentCorrection = correctedCode;
+            }
+            
+            // Formata a resposta
+            let formattedResponse = response
+                .replace(/```lua\n([\s\S]*?)```/g, (match, code) => {
+                    return `<pre>${code.trim()}</pre>`;
+                })
+                .replace(/\*\*(.*?)\*\*/g, '<strong style="color: #a855f7;">$1</strong>')
+                .replace(/\n/g, '<br>');
+            
+            aiDiv.innerHTML = `
+                <h4>🤖 Análise da IA Claude:</h4>
+                <div style="color: #cccccc; line-height: 1.6;">${formattedResponse}</div>
+                ${correctedCode ? '<button class="apply-fix-btn" onclick="applyCorrection()">✨ Aplicar Correção Completa</button>' : ''}
+            `;
+            
+            output.appendChild(aiDiv);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function applyCorrection() {
+            if (currentCorrection) {
+                editor.value = currentCorrection;
+                updateLineNumbers();
+                addOutput('✅ Correção aplicada com sucesso!', 'success');
+                addOutput('💡 Dica: Execute o código para testar', 'info');
+            }
+        }
+
+        function clearOutput() {
+            output.innerHTML = '';
+            currentCorrection = null;
+        }
+
+        function clearEditor() {
+            editor.value = '-- Seu código aqui\n';
+            updateLineNumbers();
+            clearOutput();
+            addOutput('🗑️ Editor limpo', 'info');
+        }
+
+        function saveCode() {
+            const code = editor.value;
+            const blob = new Blob([code], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'script.lua';
+            a.click();
+            URL.revokeObjectURL(url);
+            addOutput('💾 Código salvo como script.lua', 'success');
+        }
+
+        function runCode() {
+            clearOutput();
+            const code = editor.value;
+            
+            addOutput('▶️ Executando código...', 'info');
+            
+            try {
+                const result = interpretLua(code);
+                
+                if (result.output.length > 0) {
+                    result.output.forEach(line => {
+                        addOutput(line, 'success');
+                    });
+                } else {
+                    addOutput('✅ Código executado (sem output)', 'success');
+                }
+                
+                if (result.errors.length > 0) {
+                    result.errors.forEach(error => {
+                        addOutput('❌ ' + error, 'error');
+                    });
+                }
+                
+            } catch (error) {
+                addOutput('❌ Erro: ' + error.message, 'error');
+            }
+        }
+
+        function interpretLua(code) {
+            const output = [];
+            const errors = [];
+            const variables = {};
+            
+            try {
+                const lines = code.split('\n').map(line => {
+                    const commentIndex = line.indexOf('--');
+                    return commentIndex >= 0 ? line.substring(0, commentIndex) : line;
+                }).filter(line => line.trim());
+
+                for (let line of lines) {
+                    line = line.trim();
+                    
+                    if (line.includes('print(')) {
+                        const match = line.match(/print\((.*?)\)/);
+                        if (match) {
+                            let content = match[1].trim();
+                            content = evaluateExpression(content, variables);
+                            output.push(content);
+                        }
+                    }
+                    
+                    else if (line.startsWith('local ')) {
+                        const match = line.match(/local\s+(\w+)\s*=\s*(.+)/);
+                        if (match) {
+                            const varName = match[1];
+                            let value = match[2].trim();
+                            variables[varName] = evaluateValue(value, variables);
+                        }
+                    }
+                }
+                
+            } catch (error) {
+                errors.push(error.message);
+            }
+            
+            return { output, errors };
+        }
+
+        function evaluateValue(value, variables) {
+            if (value.startsWith('"') && value.endsWith('"')) {
+                return value.slice(1, -1);
+            }
+            if (!isNaN(value)) {
+                return parseFloat(value);
+            }
+            if (value === 'true') return true;
+            if (value === 'false') return false;
+            if (variables[value] !== undefined) {
+                return variables[value];
+            }
+            try {
+                return eval(value);
+            } catch {
+                return value;
+            }
+        }
+
+        function evaluateExpression(expr, variables) {
+            if (expr.includes('..')) {
+                const parts = expr.split('..').map(p => p.trim());
+                return parts.map(part => {
+                    if (part.startsWith('"') && part.endsWith('"')) {
+                        return part.slice(1, -1);
+                    }
+                    if (variables[part] !== undefined) {
+                        return String(variables[part]);
+                    }
+                    return part;
+                }).join('');
+            }
+            
+            if (expr.startsWith('"') && expr.endsWith('"')) {
+                return expr.slice(1, -1);
+            }
+            
+            if (variables[expr] !== undefined) {
+                return String(variables[expr]);
+            }
+            
+            try {
+                return String(eval(expr));
+            } catch {
+                return expr;
+            }
+        }
+
+        editor.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault();
+                runCode();
+            }
+            
+            if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+                e.preventDefault();
+                analyzeWithAI();
+            }
+            
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                saveCode();
+            }
+            
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + '    ' + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+                updateLineNumbers();
+            }
+        });
+
+        // Mensagem inicial
+        addOutput('🤖 Bem-vindo ao Lua Editor com IA Claude!', 'ai');
+        addOutput('💡 Escreva código e clique em "IA: Verificar Código" para análise completa', 'info');
+    </script>
+</body>
+</html>
